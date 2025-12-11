@@ -3,241 +3,311 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Credit Pipeline Simulator v2.0</title>
+    <title>Credit Pipeline V2 Simulator</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #3b82f6; cursor: pointer; }
-        .slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #3b82f6; cursor: pointer; border: none; }
-        .band-A { background: #22c55e; }
-        .band-B { background: #84cc16; }
-        .band-C { background: #eab308; }
-        .band-D { background: #f97316; }
-        .band-E { background: #ef4444; }
+        input[type="range"] { width: 100%; }
+        .risk-low { color: #22c55e; }
+        .risk-medium { color: #eab308; }
+        .risk-high { color: #ef4444; }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen text-sm">
-    <div class="container mx-auto px-4 py-6 max-w-7xl">
-        <!-- Header -->
-        <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold">Credit Pipeline Simulator</h1>
-            <p class="text-gray-400 text-xs">PD Model → Loan Model → Terms Model</p>
-        </div>
-
-        <!-- Main Grid -->
-        <div class="grid grid-cols-1 xl:grid-cols-4 gap-4">
-            
-            <!-- Col 1: User Profile -->
+<body class="bg-gray-900 text-white min-h-screen p-4">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-2xl font-bold mb-2 text-center">Credit Pipeline V2 Simulator</h1>
+        <p class="text-center text-gray-400 mb-4">PD → Loan → Spread → Fee | Interest % = PD × (1 + Spread)</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Col 1: User Profile & Risk Features -->
             <div class="bg-gray-800 rounded-xl p-4">
-                <h2 class="text-lg font-semibold mb-3 text-blue-400">👤 User Profile</h2>
-                
-                <!-- User Type -->
-                <div class="mb-4 p-3 bg-gray-900 rounded-lg">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="is_new_user" class="w-4 h-4">
-                        <span>New User (first loan)</span>
-                    </label>
-                    <div id="repaid_div" class="mt-2">
-                        <label class="block text-xs text-gray-500 mb-1">Repaid Loans Count</label>
-                        <input type="number" id="repaid_loans" value="3" min="0" max="50" class="w-full bg-gray-700 rounded px-2 py-1">
-                    </div>
-                    <div class="mt-2">
-                        <label class="block text-xs text-gray-500 mb-1">Monthly Revenue ($)</label>
-                        <input type="number" id="monthly_revenue" value="5000" min="0" max="100000" class="w-full bg-gray-700 rounded px-2 py-1">
-                    </div>
-                    <div id="debt_div" class="mt-2">
-                        <label class="block text-xs text-gray-500 mb-1">Outstanding Debt ($)</label>
-                        <input type="number" id="outstanding_debt" value="0" min="0" max="10000" class="w-full bg-gray-700 rounded px-2 py-1">
-                    </div>
-                </div>
-                
-                <!-- Risk Features -->
-                <h3 class="text-sm font-semibold mb-2 text-gray-400">Risk Features (0=best, 1=worst)</h3>
-                <div class="space-y-2">
-                    <div id="feature_td">
-                        <div class="flex justify-between text-xs"><label>Tracking (w=1.0)</label><span id="td_val">0.50</span></div>
-                        <input type="range" id="td" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_cg">
-                        <div class="flex justify-between text-xs"><label>Cash Gap (w=0.9)</label><span id="cg_val">0.50</span></div>
-                        <input type="range" id="cg" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_dl">
-                        <div class="flex justify-between text-xs"><label>Debt Load (w=0.9)</label><span id="dl_val">0.50</span></div>
-                        <input type="range" id="dl" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_bf">
-                        <div class="flex justify-between text-xs"><label>Buffer Days (w=0.7)</label><span id="bf_val">0.50</span></div>
-                        <input type="range" id="bf" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_rv">
-                        <div class="flex justify-between text-xs"><label>Volatility (w=0.6)</label><span id="rv_val">0.50</span></div>
-                        <input type="range" id="rv" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_ph">
-                        <div class="flex justify-between text-xs"><label>Payment Hist (w=0.8)</label><span id="ph_val">0.50</span></div>
-                        <input type="range" id="ph" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_ch">
-                        <div class="flex justify-between text-xs"><label>Credit Hist (w=0.8)</label><span id="ch_val">0.50</span></div>
-                        <input type="range" id="ch" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_pc">
-                        <div class="flex justify-between text-xs"><label>Photo (w=0.4)</label><span id="pc_val">0.50</span></div>
-                        <input type="range" id="pc" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_rm">
-                        <div class="flex justify-between text-xs"><label>Reliability (w=0.7)</label><span id="rm_val">0.50</span></div>
-                        <input type="range" id="rm" min="0" max="1" step="0.01" value="0.5" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                    <div id="feature_fs">
-                        <div class="flex justify-between text-xs"><label>Fraud (w=0.7)</label><span id="fs_val">0</span></div>
-                        <input type="range" id="fs" min="0" max="1" step="1" value="0" class="w-full slider h-1.5 bg-gray-700 rounded-lg">
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Col 2: Segment Adjustments -->
-            <div class="bg-gray-800 rounded-xl p-4">
-                <h2 class="text-lg font-semibold mb-3 text-purple-400">🏢 Business Profile</h2>
-                
-                <div class="space-y-3">
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Business Size</label>
-                        <select id="size" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0">Large (>$1000/day) → +0.00</option>
-                            <option value="0.10">Small ($300-1000) → +0.10</option>
-                            <option value="0.175" selected>Missing → +0.175</option>
-                            <option value="0.25">Micro (<$300) → +0.25</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Business Tenure</label>
-                        <select id="tenure" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0">Established (>24mo) → +0.00</option>
-                            <option value="0.10">Growing (6-24mo) → +0.10</option>
-                            <option value="0.20" selected>Missing → +0.20</option>
-                            <option value="0.30">New (<6mo) → +0.30</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Sector</label>
-                        <select id="sector" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0">Services → +0.00</option>
-                            <option value="0.10">Retail / F&B → +0.10</option>
-                            <option value="0.15" selected>Missing → +0.15</option>
-                            <option value="0.20">Agri / Seasonal → +0.20</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Location</label>
-                        <select id="location" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0">Urban → +0.00</option>
-                            <option value="0.05">Peri-urban → +0.05</option>
-                            <option value="0.10" selected>Missing → +0.10</option>
-                            <option value="0.15">Rural → +0.15</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Season</label>
-                        <select id="season" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0" selected>Normal → +0.00</option>
-                            <option value="0.20">Low Season → +0.20</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Macro: Inflation</label>
-                        <select id="inflation" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0" selected>≤10% → +0.00</option>
-                            <option value="0.15">10-20% → +0.15</option>
-                            <option value="0.30">>20% → +0.30</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">Macro: FX Depreciation</label>
-                        <select id="fx" class="w-full bg-gray-700 rounded px-2 py-1.5 text-sm">
-                            <option value="0" selected>≤15% → +0.00</option>
-                            <option value="0.10">>15% → +0.10</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <hr class="my-4 border-gray-700">
+                <h2 class="text-lg font-semibold mb-3 text-blue-400">📊 User Profile</h2>
                 
                 <!-- Presets -->
-                <h3 class="text-sm font-semibold mb-2 text-green-400">⚡ Quick Presets</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="loadPreset('perfect')" class="bg-green-600 hover:bg-green-700 px-2 py-1.5 rounded text-xs">Perfect</button>
-                    <button onclick="loadPreset('good')" class="bg-blue-600 hover:bg-blue-700 px-2 py-1.5 rounded text-xs">Good</button>
-                    <button onclick="loadPreset('new')" class="bg-yellow-600 hover:bg-yellow-700 px-2 py-1.5 rounded text-xs">New User</button>
-                    <button onclick="loadPreset('risky')" class="bg-red-600 hover:bg-red-700 px-2 py-1.5 rounded text-xs">Risky</button>
+                <div class="mb-4">
+                    <label class="text-xs text-gray-400">Quick Presets</label>
+                    <div class="grid grid-cols-2 gap-1 mt-1">
+                        <button onclick="loadPreset('perfect')" class="px-2 py-1 bg-green-700 rounded text-xs hover:bg-green-600">Perfect</button>
+                        <button onclick="loadPreset('good')" class="px-2 py-1 bg-blue-700 rounded text-xs hover:bg-blue-600">Good</button>
+                        <button onclick="loadPreset('new')" class="px-2 py-1 bg-yellow-700 rounded text-xs hover:bg-yellow-600">New User</button>
+                        <button onclick="loadPreset('risky')" class="px-2 py-1 bg-red-700 rounded text-xs hover:bg-red-600">Risky</button>
+                    </div>
+                </div>
+                
+                <!-- User Type -->
+                <div class="mb-3 p-2 bg-gray-700 rounded">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="is_new_user" class="w-4 h-4">
+                        <span class="text-sm">New User (first loan)</span>
+                    </label>
+                </div>
+                
+                <!-- Basic Info (always visible) -->
+                <div class="space-y-2 text-sm">
+                    <div>
+                        <label class="text-xs text-gray-400">Monthly Revenue ($)</label>
+                        <input type="range" id="monthly_revenue" min="500" max="20000" step="500" value="5000" class="w-full">
+                        <div class="flex justify-between text-xs text-gray-500"><span>$500</span><span id="monthly_revenue_val">$5000</span><span>$20k</span></div>
+                    </div>
+                </div>
+                
+                <!-- Returning user only inputs -->
+                <div id="returning_user_inputs" class="space-y-2 text-sm mt-2">
+                    <div>
+                        <label class="text-xs text-gray-400">Repaid Loans</label>
+                        <input type="range" id="repaid_loans" min="0" max="20" value="5" class="w-full">
+                        <div class="flex justify-between text-xs text-gray-500"><span>0</span><span id="repaid_loans_val">5</span><span>20</span></div>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Outstanding Debt ($)</label>
+                        <input type="range" id="outstanding_debt" min="0" max="5000" step="100" value="0" class="w-full">
+                        <div class="flex justify-between text-xs text-gray-500"><span>$0</span><span id="outstanding_debt_val">$0</span><span>$5k</span></div>
+                    </div>
+                    <div>
+                        <label class="flex items-center gap-2 mt-2">
+                            <input type="checkbox" id="has_late_payments" class="w-4 h-4">
+                            <span class="text-xs">Has Late Payment History</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- New User Risk Features (Photo Coverage only) -->
+                <div id="new_user_risk_features" class="mt-4" style="display: none;">
+                    <h3 class="text-sm font-semibold mb-2 text-purple-400">New User Risk Features</h3>
+                    <div class="space-y-2 text-sm">
+                        <div>
+                            <label class="text-xs text-gray-400">Photo Coverage (0=Best, 1=Worst)</label>
+                            <input type="range" id="f_ph_new" min="0" max="1" step="0.05" value="0.3" class="w-full">
+                            <span class="text-xs" id="f_ph_new_val">0.30</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Returning User Risk Features -->
+                <div id="returning_user_risk_features">
+                    <h3 class="text-sm font-semibold mt-4 mb-2 text-purple-400">Risk Features (0=Best, 1=Worst)</h3>
+                    <div class="space-y-2 text-sm">
+                        <div>
+                            <label class="text-xs text-gray-400">Tracking Discipline</label>
+                            <input type="range" id="f_td" min="0" max="1" step="0.05" value="0.3" class="w-full">
+                            <span class="text-xs" id="f_td_val">0.30</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Cash Gap</label>
+                            <input type="range" id="f_cg" min="0" max="1" step="0.05" value="0.2" class="w-full">
+                            <span class="text-xs" id="f_cg_val">0.20</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Debt Load</label>
+                            <input type="range" id="f_dl" min="0" max="1" step="0.05" value="0.1" class="w-full">
+                            <span class="text-xs" id="f_dl_val">0.10</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Buffer Days</label>
+                            <input type="range" id="f_bf" min="0" max="1" step="0.05" value="0.2" class="w-full">
+                            <span class="text-xs" id="f_bf_val">0.20</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Revenue Volatility</label>
+                            <input type="range" id="f_rv" min="0" max="1" step="0.05" value="0.15" class="w-full">
+                            <span class="text-xs" id="f_rv_val">0.15</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Photo Coverage</label>
+                            <input type="range" id="f_ph" min="0" max="1" step="0.05" value="0.1" class="w-full">
+                            <span class="text-xs" id="f_ph_val">0.10</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Credit History</label>
+                            <input type="range" id="f_ch" min="0" max="1" step="0.05" value="0.2" class="w-full">
+                            <span class="text-xs" id="f_ch_val">0.20</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Payment Consistency</label>
+                            <input type="range" id="f_pc" min="0" max="1" step="0.05" value="0.1" class="w-full">
+                            <span class="text-xs" id="f_pc_val">0.10</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Reliability</label>
+                            <input type="range" id="f_rm" min="0" max="1" step="0.05" value="0.15" class="w-full">
+                            <span class="text-xs" id="f_rm_val">0.15</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Fraud Signals</label>
+                            <input type="range" id="f_fs" min="0" max="1" step="0.05" value="0" class="w-full">
+                            <span class="text-xs" id="f_fs_val">0.00</span>
+                        </div>
+                    </div>
                 </div>
             </div>
             
-            <!-- Col 3: Model Outputs -->
+            <!-- Col 2: Segment Adjustments & PD Result -->
             <div class="bg-gray-800 rounded-xl p-4">
-                <h2 class="text-lg font-semibold mb-3 text-green-400">📊 Model Outputs</h2>
-                
-                <!-- PD Model -->
-                <div class="bg-gray-900 rounded-lg p-3 mb-3">
-                    <h3 class="text-xs font-semibold text-blue-400 mb-2">Model 1: PD</h3>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-3xl font-bold" id="pd_display">50.0%</span>
-                        <span class="px-3 py-1 rounded-full font-semibold" id="band_display">Band C</span>
+                <!-- Segment Adjustments (returning users only) -->
+                <div id="segment_adjustments_section">
+                    <h2 class="text-lg font-semibold mb-3 text-orange-400">🏢 Segment Adjustments</h2>
+                    
+                    <div class="space-y-2 text-sm">
+                    <div>
+                        <label class="text-xs text-gray-400">Business Size</label>
+                        <select id="adj_size" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0">Large (≥$300/day) +0.00</option>
+                            <option value="0.10">Medium ($100-299/day) +0.10</option>
+                            <option value="0.175">Missing/Unknown +0.175</option>
+                            <option value="0.25" selected>Small (<$100/day) +0.25</option>
+                        </select>
                     </div>
-                    <div class="text-xs space-y-1 font-mono text-gray-400">
-                        <div class="flex justify-between"><span>Intercept:</span><span id="intercept_val">-2.197</span></div>
-                        <div class="flex justify-between text-blue-400"><span>+ Weighted Risk:</span><span id="risk_val">+3.75</span></div>
-                        <div class="flex justify-between text-purple-400"><span>+ Adjustments:</span><span id="adj_val">+0.60</span></div>
-                        <div class="flex justify-between font-bold text-white"><span>z =</span><span id="z_val">2.15</span></div>
+                    <div>
+                        <label class="text-xs text-gray-400">Business Tenure</label>
+                        <select id="adj_tenure" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0">Established (>24mo) +0.00</option>
+                            <option value="0.10">Growing (6-24mo) +0.10</option>
+                            <option value="0.20">Missing/Unknown +0.20</option>
+                            <option value="0.30" selected>New (<6mo) +0.30</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Business Sector</label>
+                        <select id="adj_sector" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0">Services +0.00</option>
+                            <option value="0.10">Retail/F&B +0.10</option>
+                            <option value="0.15" selected>Missing/Unknown +0.15</option>
+                            <option value="0.20">Agri/Seasonal +0.20</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Location</label>
+                        <select id="adj_location" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0">Urban +0.00</option>
+                            <option value="0.05">Peri-urban +0.05</option>
+                            <option value="0.10" selected>Missing/Unknown +0.10</option>
+                            <option value="0.15">Rural +0.15</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Season</label>
+                        <select id="adj_season" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0" selected>Normal +0.00</option>
+                            <option value="0.10">Low Season +0.10</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Macro (Inflation)</label>
+                        <select id="adj_inflation" class="w-full bg-gray-700 rounded p-1 text-sm">
+                            <option value="0" selected>Normal (≤10%) +0.00</option>
+                            <option value="0.15">High (10-20%) +0.15</option>
+                            <option value="0.30">Very High (>20%) +0.30</option>
+                        </select>
+                    </div>
                     </div>
                 </div>
                 
-                <!-- Loan Model -->
-                <div class="bg-gray-900 rounded-lg p-3 mb-3">
+                <!-- PD Model Output -->
+                <div class="mt-4 bg-gray-900 rounded-lg p-3">
+                    <h3 class="text-xs font-semibold text-blue-400 mb-2">Model 1: PD</h3>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold" id="pd_display">25.0%</div>
+                        <div class="text-sm text-gray-400">Band <span id="band_display" class="font-bold">C</span></div>
+                    </div>
+                    <div class="mt-2 text-xs text-gray-500">
+                        <div>Intercept: <span id="intercept_val">-2.197</span></div>
+                        <div>+ Weighted Risk: <span id="weighted_risk_val">+1.300</span></div>
+                        <div>+ Adjustments: <span id="adjustments_val">+0.000</span></div>
+                        <div class="border-t border-gray-700 mt-1 pt-1">z = <span id="z_val">-0.897</span></div>
+                    </div>
+                </div>
+                
+                <!-- Loan Model Output -->
+                <div class="mt-3 bg-gray-900 rounded-lg p-3">
                     <h3 class="text-xs font-semibold text-yellow-400 mb-2">Model 2: Loan</h3>
-                    <div class="grid grid-cols-3 gap-2 text-center mb-2">
+                    <div class="grid grid-cols-3 gap-2 text-center">
                         <div>
-                            <div class="text-2xl font-bold" id="score_display">50</div>
+                            <div class="text-xl font-bold" id="score_display">50</div>
                             <div class="text-xs text-gray-500">Score</div>
                         </div>
                         <div>
-                            <div class="text-2xl font-bold" id="grade_display">C</div>
+                            <div class="text-xl font-bold" id="grade_display">C</div>
                             <div class="text-xs text-gray-500">Grade</div>
                         </div>
                         <div>
-                            <div class="text-2xl font-bold" id="cap_display">$100</div>
+                            <div class="text-xl font-bold" id="cap_display">$100</div>
                             <div class="text-xs text-gray-500">Cap</div>
                         </div>
                     </div>
-                    <div class="text-xs space-y-1 text-gray-400">
+                    <div class="text-xs text-gray-500 mt-2">
                         <div class="flex justify-between"><span>Risk Cap:</span><span id="risk_cap">$100</span></div>
                         <div class="flex justify-between"><span>Capacity Cap:</span><span id="capacity_cap">$500</span></div>
-                        <div class="flex justify-between"><span>Gates:</span><span id="gates_applied">None</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Col 3: Spread Model -->
+            <div class="bg-gray-800 rounded-xl p-4">
+                <h2 class="text-lg font-semibold mb-3 text-green-400">📈 Spread Model</h2>
+                
+                <div class="bg-gray-900 rounded-lg p-3 mb-3">
+                    <div class="text-center mb-3">
+                        <div class="text-sm text-gray-400">Interest Rate</div>
+                        <div class="text-4xl font-bold text-green-400" id="interest_rate_display">15.0%</div>
+                        <div class="text-xs text-gray-500">= PD × (1 + Spread)</div>
+                    </div>
+                    
+                    <div class="text-xs space-y-1 text-gray-400">
+                        <div class="flex justify-between border-b border-gray-700 pb-1">
+                            <span>PD:</span>
+                            <span id="spread_pd">20.0%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Base Spread:</span>
+                            <span id="base_spread">+7.5%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>+ PD Component:</span>
+                            <span id="size_adj" class="text-blue-400">+5.0%</span>
+                        </div>
+                        <div class="flex justify-between text-gray-500">
+                            <span>Bounds (5-50%):</span>
+                            <span id="term_adj">-</span>
+                        </div>
+                        <div class="flex justify-between text-gray-500">
+                            <span>(unused):</span>
+                            <span id="extra_adj">-</span>
+                        </div>
+                        <div class="flex justify-between font-bold border-t border-gray-700 pt-1">
+                            <span>Total Spread:</span>
+                            <span id="total_spread">12.5%</span>
+                        </div>
+                        <div class="flex justify-between mt-2 pt-2 border-t border-gray-600">
+                            <span>Raw Interest:</span>
+                            <span id="raw_interest">22.5%</span>
+                        </div>
+                        <div class="flex justify-between text-yellow-400" id="cap_warning" style="display:none;">
+                            <span>⚠️ Capped at:</span>
+                            <span>60%</span>
+                        </div>
                     </div>
                 </div>
                 
-                <!-- Terms Model -->
+                <!-- Terms -->
                 <div class="bg-gray-900 rounded-lg p-3">
-                    <h3 class="text-xs font-semibold text-green-400 mb-2">Model 3: Terms</h3>
+                    <h3 class="text-xs font-semibold text-cyan-400 mb-2">Loan Terms</h3>
                     <div class="grid grid-cols-3 gap-2 text-center mb-2">
                         <div>
                             <div class="text-xl font-bold" id="principal_display">$100</div>
                             <div class="text-xs text-gray-500">Principal</div>
                         </div>
                         <div>
-                            <div class="text-xl font-bold" id="fee_display">15%</div>
+                            <div class="text-xl font-bold" id="fee_display">$15</div>
                             <div class="text-xs text-gray-500">Fee</div>
                         </div>
                         <div>
-                            <div class="text-xl font-bold" id="term_display">60d</div>
+                            <div class="text-xl font-bold" id="term_display">30d</div>
                             <div class="text-xs text-gray-500">Term</div>
                         </div>
                     </div>
                     <div class="text-xs space-y-1 text-gray-400">
-                        <div class="flex justify-between"><span>Breakeven Fee:</span><span id="breakeven_fee">8.5%</span></div>
-                        <div class="flex justify-between"><span>LGD:</span><span id="lgd_display">55%</span></div>
                         <div class="flex justify-between"><span>Grace Period:</span><span id="grace_display">14 days</span></div>
-                        <div class="flex justify-between"><span>Payment Freq:</span><span id="freq_display">Weekly</span></div>
+                        <div class="flex justify-between"><span>Payment Freq:</span><span id="freq_display">Biweekly</span></div>
+                        <div class="flex justify-between font-bold text-white"><span>Total Due:</span><span id="total_due">$115</span></div>
                     </div>
                 </div>
             </div>
@@ -246,57 +316,65 @@
             <div class="bg-gray-800 rounded-xl p-4">
                 <h2 class="text-lg font-semibold mb-3 text-cyan-400">✅ Final Decision</h2>
                 
-                <!-- Decision -->
+                <!-- Decision Box -->
                 <div class="text-center p-4 rounded-lg mb-4" id="decision_box">
                     <div class="text-4xl mb-2" id="decision_icon">✅</div>
                     <div class="text-xl font-bold" id="decision_text">APPROVED</div>
-                    <div class="text-xs text-gray-400" id="decision_reason">EV positive</div>
-                </div>
-                
-                <!-- EV Analysis -->
-                <div class="bg-gray-900 rounded-lg p-3 mb-3">
-                    <h3 class="text-xs font-semibold text-cyan-400 mb-2">Expected Value Analysis</h3>
-                    <div class="space-y-2">
-                        <div class="flex justify-between text-xs">
-                            <span>If repaid (1-PD):</span>
-                            <span class="text-green-400" id="ev_repaid">+$15.00</span>
-                        </div>
-                        <div class="flex justify-between text-xs">
-                            <span>If default (PD × LGD):</span>
-                            <span class="text-red-400" id="ev_default">-$27.50</span>
-                        </div>
-                        <hr class="border-gray-700">
-                        <div class="flex justify-between font-bold" id="ev_row">
-                            <span>Expected Value:</span>
-                            <span id="ev_total">-$12.50</span>
-                        </div>
-                        <div class="flex justify-between text-xs text-gray-500">
-                            <span>EV as % of principal:</span>
-                            <span id="ev_percent">-12.5%</span>
-                        </div>
-                    </div>
+                    <div class="text-xs text-gray-400" id="decision_reason">Interest rate within bounds</div>
                 </div>
                 
                 <!-- Repayment Schedule -->
-                <div class="bg-gray-900 rounded-lg p-3">
-                    <h3 class="text-xs font-semibold text-cyan-400 mb-2">Repayment Schedule</h3>
-                    <div class="text-xs space-y-1" id="schedule_display">
-                        <div class="text-gray-500">Total Due: <span class="text-white font-bold" id="total_due">$115.00</span></div>
-                        <div class="text-gray-500">Payments: <span class="text-white" id="num_payments">4 × $30</span></div>
-                        <div class="mt-2 max-h-32 overflow-y-auto" id="schedule_list"></div>
+                <div class="bg-gray-900 rounded-lg p-3 mb-3">
+                    <h3 class="text-xs font-semibold text-purple-400 mb-2">💰 Repayment Schedule</h3>
+                    <div class="text-sm">
+                        <div class="flex justify-between mb-2">
+                            <span>Payments:</span>
+                            <span id="num_payments">2 × $58</span>
+                        </div>
+                        <div id="schedule_list" class="text-xs space-y-1 max-h-32 overflow-y-auto">
+                            <!-- Schedule items -->
+                        </div>
                     </div>
                 </div>
                 
-                <!-- Lender Message -->
-                <div class="mt-3 p-3 bg-blue-900/30 rounded-lg text-xs">
-                    <div class="font-semibold text-blue-400 mb-1">💼 Lender View</div>
+                <!-- Messages -->
+                <div class="p-3 bg-blue-900/30 rounded-lg text-xs mb-2">
+                    <div class="font-semibold text-blue-400 mb-1">🏦 Lender View</div>
                     <div id="lender_msg" class="text-gray-300"></div>
                 </div>
                 
-                <!-- Borrower Message -->
-                <div class="mt-2 p-3 bg-green-900/30 rounded-lg text-xs">
+                <div class="p-3 bg-green-900/30 rounded-lg text-xs">
                     <div class="font-semibold text-green-400 mb-1">👋 Borrower View</div>
                     <div id="borrower_msg" class="text-gray-300"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer: Model Constants -->
+        <div class="mt-6 p-4 bg-gray-800/50 rounded-xl text-xs text-gray-400">
+            <div class="font-semibold text-gray-300 mb-2">📋 V2 Model Constants</div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <div class="font-medium text-gray-300">Interest Formula</div>
+                    <div>Interest = PD × (1 + Spread)</div>
+                    <div>Min: 4% | Max: 60%</div>
+                </div>
+                <div>
+                    <div class="font-medium text-gray-300">Spread Formula (v1.1)</div>
+                    <div>= 7.5% (base)</div>
+                    <div>+ 0.25 × PD</div>
+                    <div>Bounds: 5%-50%</div>
+                </div>
+                <div>
+                    <div class="font-medium text-gray-300">Examples</div>
+                    <div>PD=10% → Spread=10%</div>
+                    <div>PD=20% → Spread=12.5%</div>
+                    <div>PD=50% → Spread=20%</div>
+                </div>
+                <div>
+                    <div class="font-medium text-gray-300">Risk Bands (PD)</div>
+                    <div>A: &lt;10% | B: 10-20%</div>
+                    <div>C: 20-35% | D: 35-60%</div>
                 </div>
             </div>
         </div>
@@ -309,39 +387,43 @@
         
         const INTERCEPT = Math.log(0.1 / 0.9); // -2.197
         
-        // Returning user weights (full model)
+        // Feature weights for returning users
         const WEIGHTS = {
             td: 1.0, cg: 0.9, dl: 0.9, bf: 0.7, rv: 0.6,
             ph: 0.8, ch: 0.8, pc: 0.4, rm: 0.7, fs: 0.7
         };
         
-        // New user PD bounds and weights (simplified model)
-        const NEW_USER_PD_MIN = 0.25;
-        const NEW_USER_PD_MAX = 0.55;
-        const NEW_USER_WEIGHTS = {
-            photo_coverage: 0.30,
-            business_size: 0.25,
-            tenure: 0.25,
-            sector: 0.10,
-            location: 0.10
-        };
+        // New user model
+        const NEW_USER_PD_MIN = 0.10;
+        const NEW_USER_PD_MAX = 0.50;
+        const NEW_USER_WEIGHTS = { ph: 0.5, size: 0.2, tenure: 0.2, sector: 0.1 };
         
-        const CAPS_NEW = { A: 50, B: 40, C: 30, D: 20, E: 0 };
+        // Risk bands
+        const RISK_BANDS = [
+            [0.10, 'A'], [0.20, 'B'], [0.35, 'C'], [0.60, 'D'], [1.0, 'E']
+        ];
+        
+        // Loan caps (matching loan_model.py)
+        const CAPS_NEW = { A: 100, B: 50, C: 40, D: 30, E: 0 };
         const CAPS_RETURNING = { A: 500, B: 200, C: 100, D: 50, E: 0 };
         const LOAN_BUCKETS = [0, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500];
         
-        const BASE_FEES = { A: 0.06, B: 0.10, C: 0.12, D: 0.15, E: 0 };
+        // Spread model constants (v1.1 - simplified linear)
+        // Spread = BASE + (PD_MULT × PD)
+        const BASE_SPREAD = 0.075;      // 7.5% base spread
+        const PD_MULTIPLIER = 0.25;     // 25% multiplier per unit PD
+        const MIN_SPREAD = 0.05;        // 5% minimum spread
+        const MAX_SPREAD = 0.50;        // 50% maximum spread
+        
+        const MIN_INTEREST = 0.04;      // 4% minimum
+        const MAX_INTEREST = 0.60;      // 60% maximum
+        
+        // Term options
         const MAX_TERMS = { A: 180, B: 60, C: 30, D: 14, E: 0 };
+        const TERM_OPTIONS = [7, 14, 21, 30, 45, 60, 90, 120, 180];
         
-        const LGD = {
-            small: { weekly: 0.40, biweekly: 0.50, monthly: 0.60 },
-            medium: { weekly: 0.55, biweekly: 0.65, monthly: 0.75 },
-            large: { weekly: 0.65, biweekly: 0.75, monthly: 0.85 }
-        };
-        
-        const MIN_MARGIN = 0.02;
-        const MIN_FEE = 0.04;
-        const MAX_FEE = 0.25;
+        // Grace periods
+        const GRACE_PERIOD = { new_user: 14, small: 14, medium: 30, large: 45 };
         
         // ═══════════════════════════════════════════════════════════════
         // PRESETS
@@ -349,237 +431,232 @@
         
         const PRESETS = {
             perfect: {
-                features: { td: 0, cg: 0, dl: 0, bf: 0, rv: 0, ph: 0, ch: 0, pc: 0, rm: 0, fs: 0 },
-                segments: { size: '0', tenure: '0', sector: '0', location: '0', season: '0', inflation: '0', fx: '0' },
-                profile: { is_new_user: false, repaid_loans: 10, monthly_revenue: 10000, outstanding_debt: 0 }
+                features: { td: 0.1, cg: 0.0, dl: 0.0, bf: 0.0, rv: 0.05, ph: 0.05, ch: 0.0, pc: 0.0, rm: 0.0, fs: 0 },
+                segments: { size: '0', tenure: '0', sector: '0', location: '0', season: '0', inflation: '0' },
+                profile: { is_new_user: false, repaid_loans: 15, monthly_revenue: 10000, outstanding_debt: 0, has_late_payments: false }
             },
             good: {
-                features: { td: 0.6, cg: 0, dl: 0, bf: 0, rv: 0.05, ph: 0, ch: 0, pc: 0.24, rm: 0.03, fs: 0 },
-                segments: { size: '0', tenure: '0', sector: '0', location: '0', season: '0', inflation: '0', fx: '0' },
-                profile: { is_new_user: false, repaid_loans: 3, monthly_revenue: 5000, outstanding_debt: 0 }
+                features: { td: 0.3, cg: 0.2, dl: 0.1, bf: 0.15, rv: 0.1, ph: 0.1, ch: 0.1, pc: 0.1, rm: 0.1, fs: 0 },
+                segments: { size: '0.10', tenure: '0', sector: '0', location: '0', season: '0', inflation: '0' },
+                profile: { is_new_user: false, repaid_loans: 8, monthly_revenue: 6000, outstanding_debt: 200, has_late_payments: false }
             },
             new: {
-                features: { td: 0.8, cg: 0.5, dl: 0.5, bf: 0.5, rv: 0.5, ph: 0.5, ch: 0.5, pc: 0.5, rm: 0.5, fs: 0 },
-                segments: { size: '0.175', tenure: '0.30', sector: '0.15', location: '0.10', season: '0', inflation: '0', fx: '0' },
-                profile: { is_new_user: true, repaid_loans: 0, monthly_revenue: 3000, outstanding_debt: 0 }
+                features: { ph_new: 0.3 },
+                segments: { size: '0.25', tenure: '0.30', sector: '0.15', location: '0.10', season: '0', inflation: '0' },
+                profile: { is_new_user: true, repaid_loans: 0, monthly_revenue: 3000, outstanding_debt: 0, has_late_payments: false }
             },
             risky: {
-                features: { td: 0.9, cg: 0.7, dl: 0.8, bf: 0.9, rv: 0.6, ph: 0.7, ch: 1, pc: 0.8, rm: 0.6, fs: 0 },
-                segments: { size: '0.25', tenure: '0.30', sector: '0.20', location: '0.15', season: '0.20', inflation: '0.15', fx: '0' },
-                profile: { is_new_user: false, repaid_loans: 1, monthly_revenue: 2000, outstanding_debt: 500 }
+                features: { td: 0.8, cg: 0.7, dl: 0.6, bf: 0.7, rv: 0.6, ph: 0.5, ch: 0.8, pc: 0.6, rm: 0.5, fs: 0.3 },
+                segments: { size: '0.25', tenure: '0.30', sector: '0.30', location: '0.20', season: '0.10', inflation: '0.15' },
+                profile: { is_new_user: false, repaid_loans: 2, monthly_revenue: 2000, outstanding_debt: 500, has_late_payments: true }
             }
         };
         
         function loadPreset(name) {
             const p = PRESETS[name];
-            for (const [id, val] of Object.entries(p.features)) {
-                document.getElementById(id).value = val;
-                document.getElementById(id + '_val').textContent = val.toFixed(2);
+            if (!p) return;
+            
+            // Features
+            for (const [k, v] of Object.entries(p.features)) {
+                const el = document.getElementById('f_' + k);
+                if (el) { el.value = v; document.getElementById('f_' + k + '_val').textContent = v.toFixed(2); }
             }
-            for (const [id, val] of Object.entries(p.segments)) {
-                document.getElementById(id).value = val;
+            
+            // Segments (only for returning users)
+            if (p.segments.size !== undefined) {
+                document.getElementById('adj_size').value = p.segments.size;
+                document.getElementById('adj_tenure').value = p.segments.tenure;
+                document.getElementById('adj_sector').value = p.segments.sector;
+                document.getElementById('adj_location').value = p.segments.location;
+                document.getElementById('adj_season').value = p.segments.season;
+                document.getElementById('adj_inflation').value = p.segments.inflation;
             }
+            
+            // Profile
             document.getElementById('is_new_user').checked = p.profile.is_new_user;
             document.getElementById('repaid_loans').value = p.profile.repaid_loans;
             document.getElementById('monthly_revenue').value = p.profile.monthly_revenue;
             document.getElementById('outstanding_debt').value = p.profile.outstanding_debt;
-            toggleFields();
+            document.getElementById('has_late_payments').checked = p.profile.has_late_payments;
+            
+            toggleNewUserInputs();
             calculate();
         }
         
-        // ═══════════════════════════════════════════════════════════════
-        // TOGGLE FIELDS
-        // ═══════════════════════════════════════════════════════════════
-        
-        function toggleFields() {
-            const isNew = document.getElementById('is_new_user').checked;
-            document.getElementById('repaid_div').style.display = isNew ? 'none' : 'block';
-            document.getElementById('debt_div').style.display = isNew ? 'none' : 'block';
-            const allFeatures = ['td', 'cg', 'dl', 'bf', 'rv', 'ph', 'ch', 'rm', 'fs'];
-            allFeatures.forEach(id => {
-                document.getElementById('feature_' + id).style.display = isNew ? 'none' : 'block';
-            });
-            document.getElementById('feature_pc').style.display = 'block';
+        // Toggle visibility based on new user checkbox
+        function toggleNewUserInputs() {
+            const isNewUser = document.getElementById('is_new_user').checked;
+            document.getElementById('returning_user_inputs').style.display = isNewUser ? 'none' : 'block';
+            document.getElementById('returning_user_risk_features').style.display = isNewUser ? 'none' : 'block';
+            document.getElementById('new_user_risk_features').style.display = isNewUser ? 'block' : 'none';
+            // Keep segment adjustments visible for both new and returning users
         }
         
         // ═══════════════════════════════════════════════════════════════
-        // CALCULATIONS
+        // CALCULATION
         // ═══════════════════════════════════════════════════════════════
         
         function calculate() {
-            // ─── Get Inputs ───
+            // Get inputs
+            const isNewUser = document.getElementById('is_new_user').checked;
+            const repaidLoans = parseInt(document.getElementById('repaid_loans').value);
+            const monthlyRevenue = parseInt(document.getElementById('monthly_revenue').value);
+            const outstandingDebt = parseInt(document.getElementById('outstanding_debt').value);
+            const hasLatePayments = document.getElementById('has_late_payments').checked;
+            
+            // Update display values
+            document.getElementById('repaid_loans_val').textContent = repaidLoans;
+            document.getElementById('monthly_revenue_val').textContent = '$' + monthlyRevenue;
+            document.getElementById('outstanding_debt_val').textContent = '$' + outstandingDebt;
+            
+            // Get features (returning user)
             const features = {};
-            for (const id of Object.keys(WEIGHTS)) {
-                features[id] = parseFloat(document.getElementById(id).value);
-                document.getElementById(id + '_val').textContent = features[id].toFixed(2);
+            for (const k of Object.keys(WEIGHTS)) {
+                const el = document.getElementById('f_' + k);
+                features[k] = parseFloat(el.value);
+                document.getElementById('f_' + k + '_val').textContent = features[k].toFixed(2);
             }
             
-            const isNewUser = document.getElementById('is_new_user').checked;
-            const repaidLoans = parseInt(document.getElementById('repaid_loans').value) || 0;
-            const monthlyRevenue = parseFloat(document.getElementById('monthly_revenue').value) || 0;
-            const outstandingDebt = parseFloat(document.getElementById('outstanding_debt').value) || 0;
+            // Get new user photo coverage
+            const newUserPhCoverage = parseFloat(document.getElementById('f_ph_new').value);
+            document.getElementById('f_ph_new_val').textContent = newUserPhCoverage.toFixed(2);
             
-            const adjustments = 
-                parseFloat(document.getElementById('size').value) +
-                parseFloat(document.getElementById('tenure').value) +
-                parseFloat(document.getElementById('sector').value) +
-                parseFloat(document.getElementById('location').value) +
-                parseFloat(document.getElementById('season').value) +
-                parseFloat(document.getElementById('inflation').value) +
-                parseFloat(document.getElementById('fx').value);
+            // Get segment adjustments
+            const sizeAdj = parseFloat(document.getElementById('adj_size').value);
+            const tenureAdj = parseFloat(document.getElementById('adj_tenure').value);
+            const sectorAdj = parseFloat(document.getElementById('adj_sector').value);
+            const locationAdj = parseFloat(document.getElementById('adj_location').value);
+            const seasonAdj = parseFloat(document.getElementById('adj_season').value);
+            const inflationAdj = parseFloat(document.getElementById('adj_inflation').value);
             
-            // ─── Model 1: PD ───
-            let pd, z, weightedRisk, riskScore;
+            // ─── PD Model ───
+            let pd, weightedRisk, totalAdjustment, z;
             
             if (isNewUser) {
-                // NEW USER: Simplified model with bounded PD
-                // Normalize segment adjustments to 0-1 scale
-                const sizeAdj = parseFloat(document.getElementById('size').value);
-                const tenureAdj = parseFloat(document.getElementById('tenure').value);
-                const sectorAdj = parseFloat(document.getElementById('sector').value);
-                const locationAdj = parseFloat(document.getElementById('location').value);
+                // New user model uses: photo + segment adjustments (normalized to 0-1)
+                // Weights from pd_model.py: photo=0.50, size=0.10, tenure=0.10, sector=0.10, location=0.10, season=0.05, macro=0.05
+                // Normalize segment values: size/0.25, tenure/0.30, sector/0.30, location/0.20, season/0.10, macro/0.30
+                const normSize = sizeAdj / 0.25;
+                const normTenure = tenureAdj / 0.30;
+                const normSector = sectorAdj / 0.30;
+                const normLocation = locationAdj / 0.20;
+                const normSeason = seasonAdj / 0.10;
+                const normMacro = inflationAdj / 0.30;
                 
-                const newUserFeatures = {
-                    photo_coverage: features.pc,
-                    business_size: sizeAdj / 0.25,
-                    tenure: tenureAdj / 0.30,
-                    sector: sectorAdj / 0.20,
-                    location: locationAdj / 0.15
-                };
+                const riskScore = newUserPhCoverage * 0.50 +
+                                  normSize * 0.10 +
+                                  normTenure * 0.10 +
+                                  normSector * 0.10 +
+                                  normLocation * 0.10 +
+                                  normSeason * 0.05 +
+                                  normMacro * 0.05;
                 
-                riskScore = 0;
-                for (const [k, w] of Object.entries(NEW_USER_WEIGHTS)) {
-                    riskScore += w * Math.min(1.0, newUserFeatures[k] || 0);
-                }
-                
-                // Fraud penalty
-                if (features.fs > 0) riskScore = 1.0;
-                
-                // Map to bounded PD range
-                const pdRange = NEW_USER_PD_MAX - NEW_USER_PD_MIN;
-                pd = NEW_USER_PD_MIN + (riskScore * pdRange);
+                pd = NEW_USER_PD_MIN + riskScore * (NEW_USER_PD_MAX - NEW_USER_PD_MIN);
                 pd = Math.max(NEW_USER_PD_MIN, Math.min(NEW_USER_PD_MAX, pd));
-                
                 weightedRisk = riskScore;
-                z = 0; // Not used for new users
+                totalAdjustment = 0;
+                z = Math.log(pd / (1 - pd));
             } else {
-                // RETURNING USER: Full model
-                weightedRisk = 0;
-                for (const [id, weight] of Object.entries(WEIGHTS)) {
-                    weightedRisk += weight * features[id];
-                }
-                
-                z = INTERCEPT + weightedRisk + adjustments;
+                // Full model for returning users
+                weightedRisk = Object.keys(WEIGHTS).reduce((sum, k) => sum + WEIGHTS[k] * features[k], 0);
+                totalAdjustment = sizeAdj + tenureAdj + sectorAdj + locationAdj + seasonAdj + inflationAdj;
+                z = INTERCEPT + weightedRisk + totalAdjustment;
                 pd = 1 / (1 + Math.exp(-z));
             }
             
+            // Determine band
             let band = 'E';
-            if (pd < 0.10) band = 'A';
-            else if (pd < 0.20) band = 'B';
-            else if (pd < 0.35) band = 'C';
-            else if (pd < 0.60) band = 'D';
+            for (const [threshold, grade] of RISK_BANDS) {
+                if (pd < threshold) { band = grade; break; }
+            }
             
             // Update PD display
             document.getElementById('pd_display').textContent = (pd * 100).toFixed(1) + '%';
-            const bandEl = document.getElementById('band_display');
-            bandEl.textContent = 'Band ' + band + (isNewUser ? ' (New)' : '');
-            bandEl.className = 'px-3 py-1 rounded-full font-semibold band-' + band;
+            document.getElementById('band_display').textContent = band;
+            document.getElementById('intercept_val').textContent = INTERCEPT.toFixed(3);
+            document.getElementById('weighted_risk_val').textContent = '+' + weightedRisk.toFixed(3);
+            document.getElementById('adjustments_val').textContent = '+' + totalAdjustment.toFixed(3);
+            document.getElementById('z_val').textContent = z.toFixed(3);
             
-            if (isNewUser) {
-                document.getElementById('intercept_val').textContent = 'N/A (bounded)';
-                document.getElementById('risk_val').textContent = 'Score: ' + (riskScore * 100).toFixed(0) + '%';
-                document.getElementById('adj_val').textContent = `[${(NEW_USER_PD_MIN*100).toFixed(0)}%-${(NEW_USER_PD_MAX*100).toFixed(0)}%]`;
-                document.getElementById('z_val').textContent = 'N/A';
-            } else {
-                document.getElementById('intercept_val').textContent = INTERCEPT.toFixed(3);
-                document.getElementById('risk_val').textContent = '+' + weightedRisk.toFixed(3);
-                document.getElementById('adj_val').textContent = '+' + adjustments.toFixed(3);
-                document.getElementById('z_val').textContent = z.toFixed(3);
-            }
-            
-            // ─── Model 2: Loan ───
+            // ─── Loan Model ───
             const score = Math.round(100 * (1 - pd));
-            let grade = 'E';
-            if (score >= 80) grade = 'A';
-            else if (score >= 65) grade = 'B';
-            else if (score >= 50) grade = 'C';
-            else if (score >= 35) grade = 'D';
-            
+            // Grade is from score, not PD band
+            const grade = score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 50 ? 'C' : score >= 35 ? 'D' : 'E';
             const riskCap = isNewUser ? CAPS_NEW[grade] : CAPS_RETURNING[grade];
-            const capacityCap = Math.max(0, 0.5 * monthlyRevenue - outstandingDebt);
-            let loanCap = Math.min(riskCap, capacityCap);
+            const capacityCap = Math.max(0, (0.30 * monthlyRevenue - 0.20 * outstandingDebt) * 3);
+            
+            let finalCap = Math.min(riskCap, capacityCap);
             
             // Apply gates
             let gates = [];
-            if (isNewUser && loanCap > 50) { loanCap = 50; gates.push('New user cap'); }
+            if (isNewUser && finalCap > 100) { finalCap = 100; gates.push('New user cap'); }
             
-            // Bucket it
-            let finalCap = 0;
-            for (const bucket of LOAN_BUCKETS) {
-                if (bucket <= loanCap) finalCap = bucket;
+            // Snap to bucket
+            let principal = 0;
+            for (let i = LOAN_BUCKETS.length - 1; i >= 0; i--) {
+                if (finalCap >= LOAN_BUCKETS[i]) { principal = LOAN_BUCKETS[i]; break; }
             }
             
             // Update Loan display
             document.getElementById('score_display').textContent = score;
             document.getElementById('grade_display').textContent = grade;
-            document.getElementById('cap_display').textContent = '$' + finalCap;
+            document.getElementById('cap_display').textContent = '$' + principal;
             document.getElementById('risk_cap').textContent = '$' + riskCap;
-            document.getElementById('capacity_cap').textContent = capacityCap === Infinity ? '∞' : '$' + Math.round(capacityCap);
-            document.getElementById('gates_applied').textContent = gates.length ? gates.join(', ') : 'None';
+            document.getElementById('capacity_cap').textContent = '$' + Math.round(capacityCap);
             
-            // ─── Model 3: Terms ───
-            const principal = finalCap;
-            const maxTerm = MAX_TERMS[grade];
-            const baseFee = BASE_FEES[grade];
+            // ─── Spread Model (v1.1 simplified) ───
+            const maxTerm = isNewUser ? Math.min(MAX_TERMS[grade], 30) : MAX_TERMS[grade];
+            const availableTerms = TERM_OPTIONS.filter(t => t <= maxTerm);
+            const term = availableTerms.length > 0 ? availableTerms[availableTerms.length - 1] : 0;
             
-            // Determine loan size category and frequency
-            let sizeCategory = 'small';
-            let frequency = 'weekly';
-            if (principal > 200) { sizeCategory = 'large'; frequency = 'biweekly'; }
-            else if (principal > 50) { sizeCategory = 'medium'; frequency = 'biweekly'; }
+            // Calculate spread: Spread = BASE + (PD_MULT × PD)
+            const pdComponent = PD_MULTIPLIER * pd;
+            const rawSpread = BASE_SPREAD + pdComponent;
+            const totalSpread = Math.max(MIN_SPREAD, Math.min(MAX_SPREAD, rawSpread));
+            const spreadWasBounded = rawSpread !== totalSpread;
             
-            const lgd = LGD[sizeCategory][frequency];
-            const breakeven = (pd * lgd) / (1 - pd);
-            const minFee = Math.max(MIN_FEE, Math.min(MAX_FEE, breakeven + MIN_MARGIN));
-            const feeRate = Math.max(baseFee, minFee);
+            // Calculate interest rate: Interest = PD × (1 + Spread)
+            const rawInterest = pd * (1 + totalSpread);
+            const interestRate = Math.max(MIN_INTEREST, Math.min(MAX_INTEREST, rawInterest));
+            const wasCapped = rawInterest > MAX_INTEREST;
             
-            // Grace period
-            let gracePeriod = 14;
-            if (principal > 200) gracePeriod = 30;
-            else if (principal > 50) gracePeriod = 14;
+            // Update Spread display
+            document.getElementById('spread_pd').textContent = (pd * 100).toFixed(1) + '%';
+            document.getElementById('base_spread').textContent = '+' + (BASE_SPREAD * 100).toFixed(1) + '%';
+            document.getElementById('size_adj').textContent = '+' + (pdComponent * 100).toFixed(1) + '% (PD×0.25)';
+            document.getElementById('term_adj').textContent = spreadWasBounded ? '(bounded)' : '-';
+            document.getElementById('extra_adj').textContent = '-';
+            document.getElementById('total_spread').textContent = (totalSpread * 100).toFixed(1) + '%';
+            document.getElementById('raw_interest').textContent = (rawInterest * 100).toFixed(1) + '%';
+            document.getElementById('interest_rate_display').textContent = (interestRate * 100).toFixed(1) + '%';
+            document.getElementById('cap_warning').style.display = wasCapped ? 'flex' : 'none';
             
-            // Calculate EV
-            const feeAmount = principal * feeRate;
-            const evRepaid = (1 - pd) * feeAmount;
-            const evDefault = pd * lgd * principal;
-            const ev = evRepaid - evDefault;
+            // ─── Fee Model ───
+            const feeAmount = principal * interestRate;
+            const totalDue = principal + feeAmount;
+            const gracePeriod = isNewUser ? GRACE_PERIOD.new_user : 
+                               principal <= 50 ? GRACE_PERIOD.small :
+                               principal <= 200 ? GRACE_PERIOD.medium : GRACE_PERIOD.large;
             
-            // Determine term (use max available that fits)
-            let term = maxTerm;
-            const availableTerms = [7, 14, 21, 30, 45, 60, 90, 120, 180].filter(t => t <= maxTerm);
-            if (availableTerms.length > 0) term = availableTerms[availableTerms.length - 1];
+            // Frequency (including single payment for short terms)
+            const paymentDays = term - gracePeriod;
+            let frequency = 'biweekly';
+            if (term <= 14 || paymentDays < 14) frequency = 'single';
+            else if (term <= 21) frequency = 'weekly';
+            else if (term <= 45) frequency = principal > 50 ? 'biweekly' : 'weekly';
+            else if (term > 90) frequency = principal > 200 ? 'monthly' : 'biweekly';
             
             // Update Terms display
             document.getElementById('principal_display').textContent = '$' + principal;
-            document.getElementById('fee_display').textContent = (feeRate * 100).toFixed(1) + '%';
+            document.getElementById('fee_display').textContent = '$' + feeAmount.toFixed(0);
             document.getElementById('term_display').textContent = term + 'd';
-            document.getElementById('breakeven_fee').textContent = (breakeven * 100).toFixed(1) + '%';
-            document.getElementById('lgd_display').textContent = (lgd * 100).toFixed(0) + '%';
             document.getElementById('grace_display').textContent = gracePeriod + ' days';
             document.getElementById('freq_display').textContent = frequency.charAt(0).toUpperCase() + frequency.slice(1);
+            document.getElementById('total_due').textContent = '$' + totalDue.toFixed(0);
             
             // ─── Final Decision ───
-            const totalDue = principal + feeAmount;
-            const isApproved = principal > 0 && (ev >= 0 || (isNewUser && principal <= 50 && ev >= -3));
+            const isApproved = principal > 0 && grade !== 'E';
             
-            // Update EV display
-            document.getElementById('ev_repaid').textContent = '+$' + evRepaid.toFixed(2);
-            document.getElementById('ev_default').textContent = '-$' + evDefault.toFixed(2);
-            document.getElementById('ev_total').textContent = (ev >= 0 ? '+' : '') + '$' + ev.toFixed(2);
-            document.getElementById('ev_percent').textContent = principal > 0 ? ((ev / principal) * 100).toFixed(1) + '%' : '0%';
-            document.getElementById('ev_row').className = ev >= 0 ? 'flex justify-between font-bold text-green-400' : 'flex justify-between font-bold text-red-400';
-            
-            // Decision box
             const decisionBox = document.getElementById('decision_box');
             const decisionIcon = document.getElementById('decision_icon');
             const decisionText = document.getElementById('decision_text');
@@ -589,33 +666,39 @@
                 decisionBox.className = 'text-center p-4 rounded-lg mb-4 bg-green-900/50';
                 decisionIcon.textContent = '✅';
                 decisionText.textContent = 'APPROVED';
-                decisionReason.textContent = ev >= 0 ? 'EV positive' : 'New user acquisition (EV: $' + ev.toFixed(2) + ')';
+                decisionReason.textContent = wasCapped ? 'Interest capped at 25%' : 'Interest rate within bounds';
             } else {
                 decisionBox.className = 'text-center p-4 rounded-lg mb-4 bg-red-900/50';
                 decisionIcon.textContent = '❌';
                 decisionText.textContent = 'DECLINED';
                 if (principal === 0) decisionReason.textContent = gates.length ? gates[0] : 'No eligible amount';
-                else decisionReason.textContent = 'EV negative ($' + ev.toFixed(2) + ')';
+                else decisionReason.textContent = 'Risk too high (Grade E)';
             }
             
             // Repayment schedule
-            document.getElementById('total_due').textContent = '$' + totalDue.toFixed(2);
-            
             if (principal > 0 && term > 0) {
-                const freqDays = frequency === 'weekly' ? 7 : frequency === 'biweekly' ? 14 : 30;
-                const paymentDays = term - gracePeriod;
-                const numPayments = Math.max(1, Math.floor(paymentDays / freqDays));
-                const paymentAmount = Math.ceil(totalDue / numPayments);
+                let numPayments, paymentAmount, scheduleHtml = '';
                 
-                document.getElementById('num_payments').textContent = numPayments + ' × $' + paymentAmount.toFixed(0);
-                
-                let scheduleHtml = '';
-                let remaining = totalDue;
-                for (let i = 1; i <= numPayments; i++) {
-                    const day = gracePeriod + (i * freqDays);
-                    const payment = i === numPayments ? remaining : Math.min(paymentAmount, remaining);
-                    remaining -= payment;
-                    scheduleHtml += `<div class="flex justify-between text-gray-400"><span>Day ${day}:</span><span>$${payment.toFixed(0)}</span></div>`;
+                if (frequency === 'single') {
+                    // Single payment at end of term
+                    numPayments = 1;
+                    paymentAmount = totalDue;
+                    document.getElementById('num_payments').textContent = '1 × $' + paymentAmount.toFixed(0);
+                    scheduleHtml = `<div class="flex justify-between text-gray-400"><span>Day ${term}:</span><span>$${paymentAmount.toFixed(0)}</span></div>`;
+                } else {
+                    const freqDays = frequency === 'weekly' ? 7 : frequency === 'biweekly' ? 14 : 30;
+                    numPayments = Math.max(1, Math.floor(paymentDays / freqDays));
+                    paymentAmount = Math.ceil(totalDue / numPayments);
+                    
+                    document.getElementById('num_payments').textContent = numPayments + ' × $' + paymentAmount;
+                    
+                    let remaining = totalDue;
+                    for (let i = 1; i <= numPayments; i++) {
+                        const day = gracePeriod + (i * freqDays);
+                        const payment = i === numPayments ? remaining : Math.min(paymentAmount, remaining);
+                        remaining -= payment;
+                        scheduleHtml += `<div class="flex justify-between text-gray-400"><span>Day ${day}:</span><span>$${payment.toFixed(0)}</span></div>`;
+                    }
                 }
                 document.getElementById('schedule_list').innerHTML = scheduleHtml;
             } else {
@@ -624,15 +707,15 @@
             }
             
             // Messages
-            const modelType = isNewUser ? '[NEW USER MODEL: bounded 25-55%]' : '[RETURNING USER MODEL: full]';
+            const modelType = isNewUser ? '[NEW USER]' : '[RETURNING]';
             const lenderMsg = isApproved 
-                ? `${modelType} Recommend $${principal} over ${term} days at ${(feeRate*100).toFixed(1)}% fee. PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}. EV: $${ev.toFixed(2)}`
-                : `${modelType} Decline. PD: ${(pd*100).toFixed(1)}%, EV: $${ev.toFixed(2)}`;
+                ? `${modelType} Offer $${principal} at ${(interestRate*100).toFixed(1)}% (spread: ${(totalSpread*100).toFixed(0)}%). PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}`
+                : `${modelType} Decline. PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}`;
             document.getElementById('lender_msg').textContent = lenderMsg;
             
             const borrowerMsg = isApproved
                 ? `You qualify for $${principal}! Pay back $${totalDue.toFixed(0)} total over ${term} days.`
-                : principal === 0 ? 'Sorry, we cannot offer a loan at this time.' : 'Sorry, we cannot approve this loan right now.';
+                : 'Sorry, we cannot offer a loan at this time.';
             document.getElementById('borrower_msg').textContent = borrowerMsg;
         }
         
@@ -640,14 +723,20 @@
         // INIT
         // ═══════════════════════════════════════════════════════════════
         
-        document.getElementById('is_new_user').addEventListener('change', toggleFields);
         document.querySelectorAll('input, select').forEach(el => {
             el.addEventListener('input', calculate);
             el.addEventListener('change', calculate);
         });
         
-        toggleFields();
-        calculate();
+        // Toggle visibility when new user checkbox changes
+        document.getElementById('is_new_user').addEventListener('change', function() {
+            toggleNewUserInputs();
+            calculate();
+        });
+        
+        // Initial setup
+        toggleNewUserInputs();
+        loadPreset('good');
     </script>
 </body>
 </html>

@@ -15,7 +15,7 @@
 <body class="bg-gray-900 text-white min-h-screen p-4">
     <div class="max-w-7xl mx-auto">
         <h1 class="text-2xl font-bold mb-2 text-center">Credit Pipeline V2 Simulator</h1>
-        <p class="text-center text-gray-400 mb-4">PD → Loan → Spread → Fee | Interest % = PD × (1 + Spread)</p>
+        <p class="text-center text-gray-400 mb-4">PD → Loan → Spread → Fee | Spread = (EL×(1+k) + c + m) / (1-PD) | Interest % = Benchmark + Spread </p>
         
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <!-- Col 1: User Profile & Risk Features -->
@@ -248,7 +248,7 @@
                     <div class="text-center mb-3">
                         <div class="text-sm text-gray-400">Interest Rate</div>
                         <div class="text-4xl font-bold text-green-400" id="interest_rate_display">15.0%</div>
-                        <div class="text-xs text-gray-500">= PD × (1 + Spread)</div>
+                        <div class="text-xs text-gray-500">= Benchmark + Spread</div>
                     </div>
                     
                     <div class="text-xs space-y-1 text-gray-400">
@@ -257,28 +257,31 @@
                             <span id="spread_pd">20.0%</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>Base Spread:</span>
-                            <span id="base_spread">+7.5%</span>
+                            <span>EAD-cap:</span>
+                            <span id="ead_cap_display">78.8%</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>+ PD Component:</span>
-                            <span id="size_adj" class="text-blue-400">+5.0%</span>
+                            <span>Expected Loss (EL):</span>
+                            <span id="el_display" class="text-blue-400">7.88%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Risk Buffer (k):</span>
+                            <span id="risk_buffer_display">10%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Profit Margin (m):</span>
+                            <span id="profit_margin_display">0%</span>
+                        </div>
+                        <div class="flex justify-between border-t border-gray-700 pt-1 font-semibold">
+                            <span>Spread:</span>
+                            <span id="total_spread" class="text-green-400">9.6%</span>
+                        </div>
+                        <div class="flex justify-between text-gray-500 text-xs">
+                            <span>Formula: (EL×(1+k)+c+m)/(1-PD)</span>
                         </div>
                         <div class="flex justify-between text-gray-500">
-                            <span>Bounds (5-50%):</span>
-                            <span id="term_adj">-</span>
-                        </div>
-                        <div class="flex justify-between text-gray-500">
-                            <span>(unused):</span>
-                            <span id="extra_adj">-</span>
-                        </div>
-                        <div class="flex justify-between font-bold border-t border-gray-700 pt-1">
-                            <span>Total Spread:</span>
-                            <span id="total_spread">12.5%</span>
-                        </div>
-                        <div class="flex justify-between mt-2 pt-2 border-t border-gray-600">
                             <span>Raw Interest:</span>
-                            <span id="raw_interest">22.5%</span>
+                            <span id="raw_interest">9.6%</span>
                         </div>
                         <div class="flex justify-between text-yellow-400" id="cap_warning" style="display:none;">
                             <span>⚠️ Capped at:</span>
@@ -307,6 +310,7 @@
                     <div class="text-xs space-y-1 text-gray-400">
                         <div class="flex justify-between"><span>Grace Period:</span><span id="grace_display">14 days</span></div>
                         <div class="flex justify-between"><span>Payment Freq:</span><span id="freq_display">Biweekly</span></div>
+                        <div class="flex justify-between"><span>Late Fee:</span><span id="late_fee_display" class="text-red-400">$2/payment</span></div>
                         <div class="flex justify-between font-bold text-white"><span>Total Due:</span><span id="total_due">$115</span></div>
                     </div>
                 </div>
@@ -352,29 +356,40 @@
         
         <!-- Footer: Model Constants -->
         <div class="mt-6 p-4 bg-gray-800/50 rounded-xl text-xs text-gray-400">
-            <div class="font-semibold text-gray-300 mb-2">📋 V2 Model Constants</div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="font-semibold text-gray-300 mb-2">📋 V2.0 Model Constants</div>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div>
                     <div class="font-medium text-gray-300">Interest Formula</div>
-                    <div>Interest = PD × (1 + Spread)</div>
+                    <div>Interest = Benchmark + Spread</div>
+                    <div>Benchmark: 0%</div>
                     <div>Min: 4% | Max: 60%</div>
                 </div>
                 <div>
-                    <div class="font-medium text-gray-300">Spread Formula (v1.1)</div>
-                    <div>= 7.5% (base)</div>
-                    <div>+ 0.25 × PD</div>
-                    <div>Bounds: 5%-50%</div>
+                    <div class="font-medium text-gray-300">Spread Formula (v2.0)</div>
+                    <div>= (EL×(1+k) + c + m) / (1-PD)</div>
+                    <div>EL = PD × EAD-cap</div>
+                    <div>c = 0% (variable cost)</div>
                 </div>
                 <div>
-                    <div class="font-medium text-gray-300">Examples</div>
-                    <div>PD=10% → Spread=10%</div>
-                    <div>PD=20% → Spread=12.5%</div>
-                    <div>PD=50% → Spread=20%</div>
+                    <div class="font-medium text-gray-300">Risk Buffer (k)</div>
+                    <div>PD&lt;15%: k=10%</div>
+                    <div>PD&lt;25%: k=15%</div>
+                    <div>PD&lt;30%: k=20%</div>
+                    <div>PD≥30%: k=35%</div>
                 </div>
                 <div>
-                    <div class="font-medium text-gray-300">Risk Bands (PD)</div>
-                    <div>A: &lt;10% | B: 10-20%</div>
-                    <div>C: 20-35% | D: 35-60%</div>
+                    <div class="font-medium text-gray-300">Profit Margin (m)</div>
+                    <div>≤$100: m=0%</div>
+                    <div>&lt;$250: m=10%</div>
+                    <div>&lt;$1000: m=8%</div>
+                    <div>≥$1000: m=5%</div>
+                </div>
+                <div>
+                    <div class="font-medium text-gray-300">Late Fees</div>
+                    <div>≤$50: $2/payment</div>
+                    <div>$51-100: $3/payment</div>
+                    <div>&gt;$100: $5/payment</div>
+                    <div>Grace: 3 days</div>
                 </div>
             </div>
         </div>
@@ -408,22 +423,51 @@
         const CAPS_RETURNING = { A: 500, B: 200, C: 100, D: 50, E: 0 };
         const LOAN_BUCKETS = [0, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500];
         
-        // Spread model constants (v1.1 - simplified linear)
-        // Spread = BASE + (PD_MULT × PD)
-        const BASE_SPREAD = 0.075;      // 7.5% base spread
-        const PD_MULTIPLIER = 0.25;     // 25% multiplier per unit PD
-        const MIN_SPREAD = 0.05;        // 5% minimum spread
-        const MAX_SPREAD = 0.50;        // 50% maximum spread
+        // Spread model constants (v2.0 - EL-based with dynamic weights)
+        // Spread = (EL × (1+k) + c + m) / (1-PD)
+        
+        // Dynamic weight calculation function
+        // Target: w_1_min = 0.5, w_1_max = 0.8
+        function calculatePaymentWeights(numPayments, intervalMonths) {
+            if (numPayments === 1) return [1.0];
+            
+            // Linear interpolation for decay rate
+            const minInterval = 0.25, maxInterval = 12;
+            const minDecay = 0.50, maxDecay = 0.80;
+            const clampedInterval = Math.max(minInterval, Math.min(maxInterval, intervalMonths));
+            const ratio = (clampedInterval - minInterval) / (maxInterval - minInterval);
+            const decay = minDecay + ratio * (maxDecay - minDecay);
+            
+            const rawWeights = [];
+            for (let i = 0; i < numPayments; i++) {
+                rawWeights.push(Math.pow(1 - decay, i));
+            }
+            const total = rawWeights.reduce((a, b) => a + b, 0);
+            return rawWeights.map(w => w / total);
+        }
+        
+        const VARIABLE_COST = 0.0;
+        const BENCHMARK_RATE = 0.0;
         
         const MIN_INTEREST = 0.04;      // 4% minimum
         const MAX_INTEREST = 0.60;      // 60% maximum
         
-        // Term options
-        const MAX_TERMS = { A: 180, B: 60, C: 30, D: 14, E: 0 };
-        const TERM_OPTIONS = [7, 14, 21, 30, 45, 60, 90, 120, 180];
+        // Term options (up to 365 days / 1 year)
+        const MAX_TERMS = { A: 365, B: 180, C: 60, D: 30, E: 0 };
+        const TERM_OPTIONS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365];
         
         // Grace periods
         const GRACE_PERIOD = { new_user: 14, small: 14, medium: 30, large: 45 };
+        
+        // Late fees (per payment, after 3 day grace)
+        const LATE_FEE = { small: 2, medium: 3, large: 5 };
+        const LATE_FEE_GRACE_DAYS = 3;
+        
+        function getLateFee(principal) {
+            if (principal <= 50) return LATE_FEE.small;
+            if (principal <= 100) return LATE_FEE.medium;
+            return LATE_FEE.large;
+        }
         
         // ═══════════════════════════════════════════════════════════════
         // PRESETS
@@ -489,7 +533,6 @@
             document.getElementById('returning_user_inputs').style.display = isNewUser ? 'none' : 'block';
             document.getElementById('returning_user_risk_features').style.display = isNewUser ? 'none' : 'block';
             document.getElementById('new_user_risk_features').style.display = isNewUser ? 'block' : 'none';
-            // Keep segment adjustments visible for both new and returning users
         }
         
         // ═══════════════════════════════════════════════════════════════
@@ -534,8 +577,6 @@
             
             if (isNewUser) {
                 // New user model uses: photo + segment adjustments (normalized to 0-1)
-                // Weights from pd_model.py: photo=0.50, size=0.10, tenure=0.10, sector=0.10, location=0.10, season=0.05, macro=0.05
-                // Normalize segment values: size/0.25, tenure/0.30, sector/0.30, location/0.20, season/0.10, macro/0.30
                 const normSize = sizeAdj / 0.25;
                 const normTenure = tenureAdj / 0.30;
                 const normSector = sectorAdj / 0.30;
@@ -580,7 +621,6 @@
             
             // ─── Loan Model ───
             const score = Math.round(100 * (1 - pd));
-            // Grade is from score, not PD band
             const grade = score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 50 ? 'C' : score >= 35 ? 'D' : 'E';
             const riskCap = isNewUser ? CAPS_NEW[grade] : CAPS_RETURNING[grade];
             const capacityCap = Math.max(0, (0.30 * monthlyRevenue - 0.20 * outstandingDebt) * 3);
@@ -604,35 +644,71 @@
             document.getElementById('risk_cap').textContent = '$' + riskCap;
             document.getElementById('capacity_cap').textContent = '$' + Math.round(capacityCap);
             
-            // ─── Spread Model (v1.1 simplified) ───
+            // ─── Spread Model (v2.0 - EL-based) ───
             const maxTerm = isNewUser ? Math.min(MAX_TERMS[grade], 30) : MAX_TERMS[grade];
             const availableTerms = TERM_OPTIONS.filter(t => t <= maxTerm);
             const term = availableTerms.length > 0 ? availableTerms[availableTerms.length - 1] : 0;
             
-            // Calculate spread: Spread = BASE + (PD_MULT × PD)
-            const pdComponent = PD_MULTIPLIER * pd;
-            const rawSpread = BASE_SPREAD + pdComponent;
-            const totalSpread = Math.max(MIN_SPREAD, Math.min(MAX_SPREAD, rawSpread));
-            const spreadWasBounded = rawSpread !== totalSpread;
+            // Determine number of payments based on term
+            let numPayments;
+            if (term <= 30) {
+                numPayments = Math.max(1, Math.floor(term / 7));     // Weekly: 1-4 payments
+            } else if (term <= 90) {
+                numPayments = Math.max(2, Math.floor(term / 14));    // Biweekly: 2-6 payments
+            } else {
+                numPayments = Math.max(3, Math.floor(term / 30));    // Monthly: 3-12 payments
+            }
+            numPayments = Math.min(12, numPayments);  // Cap at 12
             
-            // Calculate interest rate: Interest = PD × (1 + Spread)
-            const rawInterest = pd * (1 + totalSpread);
+            // Calculate interval from term and numPayments
+            const intervalDays = term / numPayments;
+            const intervalMonths = intervalDays / 30;
+            
+            // Calculate EAD-cap with dynamic weights
+            function calculateEadCap(principal, n, interval) {
+                const weights = calculatePaymentWeights(n, interval);
+                const paymentAmount = principal / n;
+                let totalWeightedEad = 0;
+                for (let i = 0; i < weights.length; i++) {
+                    const remainingPayments = n - i;
+                    const eadAtPayment = remainingPayments * paymentAmount;
+                    totalWeightedEad += weights[i] * eadAtPayment;
+                }
+                return totalWeightedEad / principal;
+            }
+            
+            const eadCap = calculateEadCap(principal, numPayments, intervalMonths);
+            const expectedLoss = pd * eadCap;
+            
+            // Risk buffer (k) based on PD
+            const riskBuffer = pd < 0.15 ? 0.10 : pd < 0.25 ? 0.15 : pd < 0.30 ? 0.20 : 0.35;
+            
+            // Profit margin (m) based on loan size
+            const profitMargin = principal <= 100 ? 0.0 : principal < 250 ? 0.10 : principal < 1000 ? 0.08 : 0.05;
+            
+            // Calculate spread: Spread = (EL × (1+k) + c + m) / (1-PD)
+            const numerator = expectedLoss * (1 + riskBuffer) + VARIABLE_COST + profitMargin;
+            const denominator = 1 - pd;
+            const spread = denominator > 0 ? numerator / denominator : 0;
+            
+            // Calculate interest: Interest = Benchmark + Spread
+            const rawInterest = BENCHMARK_RATE + spread;
             const interestRate = Math.max(MIN_INTEREST, Math.min(MAX_INTEREST, rawInterest));
-            const wasCapped = rawInterest > MAX_INTEREST;
+            const wasCapped = rawInterest > MAX_INTEREST || rawInterest < MIN_INTEREST;
             
             // Update Spread display
             document.getElementById('spread_pd').textContent = (pd * 100).toFixed(1) + '%';
-            document.getElementById('base_spread').textContent = '+' + (BASE_SPREAD * 100).toFixed(1) + '%';
-            document.getElementById('size_adj').textContent = '+' + (pdComponent * 100).toFixed(1) + '% (PD×0.25)';
-            document.getElementById('term_adj').textContent = spreadWasBounded ? '(bounded)' : '-';
-            document.getElementById('extra_adj').textContent = '-';
-            document.getElementById('total_spread').textContent = (totalSpread * 100).toFixed(1) + '%';
+            document.getElementById('ead_cap_display').textContent = (eadCap * 100).toFixed(1) + '%';
+            document.getElementById('el_display').textContent = (expectedLoss * 100).toFixed(2) + '%';
+            document.getElementById('risk_buffer_display').textContent = (riskBuffer * 100).toFixed(0) + '%';
+            document.getElementById('profit_margin_display').textContent = (profitMargin * 100).toFixed(0) + '%';
+            document.getElementById('total_spread').textContent = (spread * 100).toFixed(1) + '%';
             document.getElementById('raw_interest').textContent = (rawInterest * 100).toFixed(1) + '%';
             document.getElementById('interest_rate_display').textContent = (interestRate * 100).toFixed(1) + '%';
             document.getElementById('cap_warning').style.display = wasCapped ? 'flex' : 'none';
             
-            // ─── Fee Model ───
-            const feeAmount = principal * interestRate;
+            // ─── Fee Model (whole numbers) ───
+            const feeAmount = Math.round(principal * interestRate);
             const totalDue = principal + feeAmount;
             const gracePeriod = isNewUser ? GRACE_PERIOD.new_user : 
                                principal <= 50 ? GRACE_PERIOD.small :
@@ -646,13 +722,17 @@
             else if (term <= 45) frequency = principal > 50 ? 'biweekly' : 'weekly';
             else if (term > 90) frequency = principal > 200 ? 'monthly' : 'biweekly';
             
+            // Get late fee
+            const lateFee = getLateFee(principal);
+            
             // Update Terms display
             document.getElementById('principal_display').textContent = '$' + principal;
-            document.getElementById('fee_display').textContent = '$' + feeAmount.toFixed(0);
+            document.getElementById('fee_display').textContent = '$' + feeAmount;
             document.getElementById('term_display').textContent = term + 'd';
             document.getElementById('grace_display').textContent = gracePeriod + ' days';
             document.getElementById('freq_display').textContent = frequency.charAt(0).toUpperCase() + frequency.slice(1);
-            document.getElementById('total_due').textContent = '$' + totalDue.toFixed(0);
+            document.getElementById('late_fee_display').textContent = '$' + lateFee + '/payment';
+            document.getElementById('total_due').textContent = '$' + totalDue;
             
             // ─── Final Decision ───
             const isApproved = principal > 0 && grade !== 'E';
@@ -666,7 +746,7 @@
                 decisionBox.className = 'text-center p-4 rounded-lg mb-4 bg-green-900/50';
                 decisionIcon.textContent = '✅';
                 decisionText.textContent = 'APPROVED';
-                decisionReason.textContent = wasCapped ? 'Interest capped at 25%' : 'Interest rate within bounds';
+                decisionReason.textContent = wasCapped ? 'Interest capped at 60%' : 'Interest rate within bounds';
             } else {
                 decisionBox.className = 'text-center p-4 rounded-lg mb-4 bg-red-900/50';
                 decisionIcon.textContent = '❌';
@@ -675,29 +755,28 @@
                 else decisionReason.textContent = 'Risk too high (Grade E)';
             }
             
-            // Repayment schedule
+            // Repayment schedule (whole numbers)
             if (principal > 0 && term > 0) {
-                let numPayments, paymentAmount, scheduleHtml = '';
+                let scheduleNumPayments, paymentAmount, scheduleHtml = '';
                 
                 if (frequency === 'single') {
-                    // Single payment at end of term
-                    numPayments = 1;
+                    scheduleNumPayments = 1;
                     paymentAmount = totalDue;
-                    document.getElementById('num_payments').textContent = '1 × $' + paymentAmount.toFixed(0);
-                    scheduleHtml = `<div class="flex justify-between text-gray-400"><span>Day ${term}:</span><span>$${paymentAmount.toFixed(0)}</span></div>`;
+                    document.getElementById('num_payments').textContent = '1 × $' + paymentAmount;
+                    scheduleHtml = `<div class="flex justify-between text-gray-400"><span>Day ${term}:</span><span>$${paymentAmount} <span class="text-red-400 text-xs">(+$${lateFee} if late)</span></span></div>`;
                 } else {
                     const freqDays = frequency === 'weekly' ? 7 : frequency === 'biweekly' ? 14 : 30;
-                    numPayments = Math.max(1, Math.floor(paymentDays / freqDays));
-                    paymentAmount = Math.ceil(totalDue / numPayments);
+                    scheduleNumPayments = Math.max(1, Math.floor(paymentDays / freqDays));
+                    paymentAmount = Math.ceil(totalDue / scheduleNumPayments);
                     
-                    document.getElementById('num_payments').textContent = numPayments + ' × $' + paymentAmount;
+                    document.getElementById('num_payments').textContent = scheduleNumPayments + ' × $' + paymentAmount;
                     
                     let remaining = totalDue;
-                    for (let i = 1; i <= numPayments; i++) {
+                    for (let i = 1; i <= scheduleNumPayments; i++) {
                         const day = gracePeriod + (i * freqDays);
-                        const payment = i === numPayments ? remaining : Math.min(paymentAmount, remaining);
+                        const payment = i === scheduleNumPayments ? remaining : Math.min(paymentAmount, remaining);
                         remaining -= payment;
-                        scheduleHtml += `<div class="flex justify-between text-gray-400"><span>Day ${day}:</span><span>$${payment.toFixed(0)}</span></div>`;
+                        scheduleHtml += `<div class="flex justify-between text-gray-400"><span>Day ${day}:</span><span>$${payment} <span class="text-red-400 text-xs">(+$${lateFee} if late)</span></span></div>`;
                     }
                 }
                 document.getElementById('schedule_list').innerHTML = scheduleHtml;
@@ -709,12 +788,12 @@
             // Messages
             const modelType = isNewUser ? '[NEW USER]' : '[RETURNING]';
             const lenderMsg = isApproved 
-                ? `${modelType} Offer $${principal} at ${(interestRate*100).toFixed(1)}% (spread: ${(totalSpread*100).toFixed(0)}%). PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}`
+                ? `${modelType} Offer $${principal} at ${(interestRate*100).toFixed(1)}% (spread: ${(spread*100).toFixed(0)}%). PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}. Late fee: $${lateFee}/payment.`
                 : `${modelType} Decline. PD: ${(pd*100).toFixed(1)}%, Grade: ${grade}`;
             document.getElementById('lender_msg').textContent = lenderMsg;
             
             const borrowerMsg = isApproved
-                ? `You qualify for $${principal}! Pay back $${totalDue.toFixed(0)} total over ${term} days.`
+                ? `You qualify for $${principal}! Pay back $${totalDue} total over ${term} days. Late fee: $${lateFee} per missed payment (after 3-day grace).`
                 : 'Sorry, we cannot offer a loan at this time.';
             document.getElementById('borrower_msg').textContent = borrowerMsg;
         }
